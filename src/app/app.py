@@ -197,20 +197,16 @@ class RadarViewer(QMainWindow):
         tab.figure.clear()
         ax = tab.figure.add_subplot(111)
 
-        start_idx, iq_segment = self.get_params()
-        if len(iq_segment) == 0:
+        state = self.get_state()
+        if len(state["iq_segment"]) == 0:
             return
 
-        # if tab == self.phase_tab:
-        #     self.plot_phase(ax, iq_segment, start_idx)
-        # if tab == self.spectrogram_tab:
-        #     self.plot_spectrogram(ax, iq_segment, start_idx, tab.figure)
-        tab.plot(ax, iq_segment, start_idx)
+        tab.plot(ax, state)
 
         tab.ax = ax
         tab.canvas.draw_idle()
 
-    def get_params(self):
+    def get_state(self):
         start_ms = self.start_time.value()
         end_ms = self.end_time.value()
 
@@ -223,7 +219,11 @@ class RadarViewer(QMainWindow):
 
         iq_segment = self.iq[start_idx:end_idx]
 
-        return start_idx, iq_segment
+        return {"fs": self.fs,
+                "fc": self.fc,
+                "iq_segment": iq_segment,
+                "start_idx": start_idx,
+                "end_idx": end_idx}
 
 
     def plot_phase(self, ax, iq_segment, start_idx):
@@ -234,7 +234,7 @@ class RadarViewer(QMainWindow):
 
         time = (
             np.arange(len(phase)) + start_idx
-        ) / config["fs"] * 1000
+        ) / self.fs * 1000
 
         ax.plot(time, np.degrees(phase), linewidth=0.8)
 

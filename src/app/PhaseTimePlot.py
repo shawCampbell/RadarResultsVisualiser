@@ -5,24 +5,20 @@ from PlotTab import PlotTab
 
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-with open(PROJECT_ROOT /"config.json", "r", encoding="utf-8") as file:
-    config = json.load(file)
-
 class PhaseTimePlot(PlotTab):
     # def __init__(self, results, parent=None):
     #     super().__init__(parent)
 
-    def plot(self, ax, iq_segment, start_idx):
-        phase = np.angle(iq_segment)
+    def plot(self, ax, state):
+        phase = np.angle(state["iq_segment"])
 
         # if self.unwrap_checkbox.isChecked():
         phase = np.unwrap(phase)
 
         time = (
-            np.arange(len(phase)) + start_idx
-        ) / config["fs"] * 1000
+            np.arange(len(phase)) + state["start_idx"]
+        ) / state["fs"] * 1000
+
 
         ax.plot(time, np.degrees(phase), linewidth=0.8)
 

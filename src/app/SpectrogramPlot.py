@@ -6,17 +6,12 @@ from PlotTab import PlotTab
 from scipy.signal import spectrogram
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-with open(PROJECT_ROOT /"config.json", "r", encoding="utf-8") as file:
-    config = json.load(file)
-
 class SpectrogramPlot(PlotTab):
     # def __init__(self, results, parent=None):
     #     super().__init__(parent)
 
-    def plot(self, ax, iq_segment, start_idx):
-        nperseg = min(4096, len(iq_segment))
+    def plot(self, ax, state):
+        nperseg = min(4096, len(state["iq_segment"]))
 
         if nperseg < 2:
             return
@@ -24,8 +19,8 @@ class SpectrogramPlot(PlotTab):
         noverlap = int(nperseg * 0.9)
 
         frequencies, times, power = spectrogram(
-            iq_segment,
-            fs=config["fs"],
+            state["iq_segment"],
+            fs=state["fs"],
             nperseg=nperseg,
             noverlap=noverlap,
             return_onesided=False,
@@ -37,7 +32,7 @@ class SpectrogramPlot(PlotTab):
         power = np.fft.fftshift(power, axes=0)
 
         # Convert time to absolute milliseconds
-        times_ms = (times + start_idx / config["fs"]) * 1000
+        times_ms = (times + state["start_idx"] / state["fs"]) * 1000
 
         # Convert power to dB
         power_db = 10 * np.log10(power + 1e-12)
