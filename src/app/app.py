@@ -7,7 +7,10 @@ from scipy.signal import spectrogram
 from pathlib import Path
 import json
 
-from Plot_Tab import PlotTab
+# from PlotTab import PlotTab
+
+from PhaseTimePlot import PhaseTimePlot
+from SpectrogramPlot import SpectrogramPlot
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -108,18 +111,10 @@ class RadarViewer(QMainWindow):
 
         layout.addLayout(time_layout)
 
-        # Matplotlib figure
-        # self.figure = Figure()
-        # self.canvas = FigureCanvas(self.figure)
-
-        # self.toolbar = NavigationToolbar(self.canvas, self)
-
-        # layout.addWidget(self.toolbar)
-        # layout.addWidget(self.canvas)
         self.tabs = QTabWidget()
 
-        self.phase_tab = PlotTab()
-        self.spectrogram_tab = PlotTab()
+        self.phase_tab = PhaseTimePlot()
+        self.spectrogram_tab = SpectrogramPlot()
 
         self.tabs.addTab(self.phase_tab, "Phase")
         self.tabs.addTab(self.spectrogram_tab, "Spectrogram")
@@ -198,9 +193,6 @@ class RadarViewer(QMainWindow):
         if self.iq is None:
             return
 
-        # tab = self.tabs.currentWidget()
-        # ax = tab.ax
-        # ax.clear()
         tab = self.tabs.currentWidget()
         tab.figure.clear()
         ax = tab.figure.add_subplot(111)
@@ -209,12 +201,12 @@ class RadarViewer(QMainWindow):
         if len(iq_segment) == 0:
             return
 
-        if tab == self.phase_tab:
-            self.plot_phase(ax, iq_segment, start_idx)
-        if tab == self.spectrogram_tab:
-            self.plot_spectrogram(ax, iq_segment, start_idx, tab.figure)
+        # if tab == self.phase_tab:
+        #     self.plot_phase(ax, iq_segment, start_idx)
+        # if tab == self.spectrogram_tab:
+        #     self.plot_spectrogram(ax, iq_segment, start_idx, tab.figure)
+        tab.plot(ax, iq_segment, start_idx)
 
-        # tab.canvas.draw_idle()
         tab.ax = ax
         tab.canvas.draw_idle()
 
@@ -252,10 +244,7 @@ class RadarViewer(QMainWindow):
         ax.grid(True)
 
     def plot_spectrogram(self, ax, iq_segment, start_idx, figure):
-        # figure.clear()
-        # if hasattr(ax, "_colorbar") and ax._colorbar:
-        #     ax._colorbar.remove()
-        # Adapt window size for shorter selections
+
         nperseg = min(4096, len(iq_segment))
 
         if nperseg < 2:

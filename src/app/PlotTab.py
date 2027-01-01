@@ -13,8 +13,7 @@ class PlotTab(QWidget):
         self.figure = Figure()
         self.canvas = FigureCanvas(self.figure)
         self.toolbar = NavigationToolbar(self.canvas, self)
-
-        self.ax = self.figure.add_subplot(111)
+        # self.results = results
 
         layout.addWidget(self.toolbar)
         layout.addWidget(self.canvas)
