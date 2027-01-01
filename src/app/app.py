@@ -3,11 +3,8 @@ import json
 import sys
 import numpy as np
 from scipy.signal import spectrogram
-
 from pathlib import Path
 import json
-
-# from PlotTab import PlotTab
 
 from .PhaseTimePlot import PhaseTimePlot
 from .SpectrogramPlot import SpectrogramPlot
@@ -224,73 +221,6 @@ class RadarViewer(QMainWindow):
                 "iq_segment": iq_segment,
                 "start_idx": start_idx,
                 "end_idx": end_idx}
-
-
-    def plot_phase(self, ax, iq_segment, start_idx):
-        phase = np.angle(iq_segment)
-
-        # if self.unwrap_checkbox.isChecked():
-        phase = np.unwrap(phase)
-
-        time = (
-            np.arange(len(phase)) + start_idx
-        ) / self.fs * 1000
-
-        ax.plot(time, np.degrees(phase), linewidth=0.8)
-
-        ax.set_title("Phase vs Time")
-        ax.set_xlabel("Time (ms)")
-        ax.set_ylabel("Phase (degrees)")
-        ax.grid(True)
-
-    def plot_spectrogram(self, ax, iq_segment, start_idx, figure):
-
-        nperseg = min(4096, len(iq_segment))
-
-        if nperseg < 2:
-            return
-
-        noverlap = int(nperseg * 0.9)
-
-        frequencies, times, power = spectrogram(
-            iq_segment,
-            fs=self.fs,
-            nperseg=nperseg,
-            noverlap=noverlap,
-            return_onesided=False,
-            mode="psd",
-        )
-
-        # Centre zero frequency
-        frequencies = np.fft.fftshift(frequencies)
-        power = np.fft.fftshift(power, axes=0)
-
-        # Convert time to absolute milliseconds
-        times_ms = (times + start_idx / self.fs) * 1000
-
-        # Convert power to dB
-        power_db = 10 * np.log10(power + 1e-12)
-
-        mesh = ax.pcolormesh(
-            times_ms,
-            frequencies / 1000,
-            power_db,
-            shading="auto",
-        )
-
-        ax.set_title("IQ Spectrogram")
-        ax.set_xlabel("Time (ms)")
-        ax.set_ylabel("Frequency (kHz)")
-
-        
-        ax._colorbar = ax.figure.colorbar(
-            mesh,
-            ax=ax,
-            label="Power (dB)",
-        )
-
-        # ax.set_ylim(2, 5)
-
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
