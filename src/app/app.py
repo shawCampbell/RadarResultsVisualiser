@@ -9,8 +9,8 @@ import json
 
 # from PlotTab import PlotTab
 
-from PhaseTimePlot import PhaseTimePlot
-from SpectrogramPlot import SpectrogramPlot
+from .PhaseTimePlot import PhaseTimePlot
+from .SpectrogramPlot import SpectrogramPlot
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
