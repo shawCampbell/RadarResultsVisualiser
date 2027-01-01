@@ -7,6 +7,8 @@ from scipy.signal import spectrogram
 from pathlib import Path
 import json
 
+from Plot_Tab import PlotTab
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 with open(PROJECT_ROOT /"config.json", "r", encoding="utf-8") as file:
@@ -15,6 +17,7 @@ with open(PROJECT_ROOT /"config.json", "r", encoding="utf-8") as file:
 from PyQt6.QtWidgets import (
     QApplication,
     QMainWindow,
+    QTabWidget,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
@@ -106,13 +109,24 @@ class RadarViewer(QMainWindow):
         layout.addLayout(time_layout)
 
         # Matplotlib figure
-        self.figure = Figure()
-        self.canvas = FigureCanvas(self.figure)
+        # self.figure = Figure()
+        # self.canvas = FigureCanvas(self.figure)
 
-        self.toolbar = NavigationToolbar(self.canvas, self)
+        # self.toolbar = NavigationToolbar(self.canvas, self)
 
-        layout.addWidget(self.toolbar)
-        layout.addWidget(self.canvas)
+        # layout.addWidget(self.toolbar)
+        # layout.addWidget(self.canvas)
+        self.tabs = QTabWidget()
+
+        self.phase_tab = PlotTab()
+        self.spectrogram_tab = PlotTab()
+
+        self.tabs.addTab(self.phase_tab, "Phase")
+        self.tabs.addTab(self.spectrogram_tab, "Spectrogram")
+
+        layout.addWidget(self.tabs)
+
+        self.tabs.currentChanged.connect(self.update_plot)
 
     def add_plot_type_box(self):
         self.controls.addWidget(QLabel("Plot type:"))
@@ -120,7 +134,7 @@ class RadarViewer(QMainWindow):
 
         titles = [
             value["title"]
-            for key, value in config["app"]["plot_types"].items()
+            for key, value in config["plot_types"].items()
         ]
 
         self.plot_type.addItems(titles)
@@ -184,6 +198,27 @@ class RadarViewer(QMainWindow):
         if self.iq is None:
             return
 
+        # tab = self.tabs.currentWidget()
+        # ax = tab.ax
+        # ax.clear()
+        tab = self.tabs.currentWidget()
+        tab.figure.clear()
+        ax = tab.figure.add_subplot(111)
+
+        start_idx, iq_segment = self.get_params()
+        if len(iq_segment) == 0:
+            return
+
+        if tab == self.phase_tab:
+            self.plot_phase(ax, iq_segment, start_idx)
+        if tab == self.spectrogram_tab:
+            self.plot_spectrogram(ax, iq_segment, start_idx, tab.figure)
+
+        # tab.canvas.draw_idle()
+        tab.ax = ax
+        tab.canvas.draw_idle()
+
+    def get_params(self):
         start_ms = self.start_time.value()
         end_ms = self.end_time.value()
 
@@ -196,20 +231,8 @@ class RadarViewer(QMainWindow):
 
         iq_segment = self.iq[start_idx:end_idx]
 
-        if len(iq_segment) == 0:
-            return
+        return start_idx, iq_segment
 
-        self.figure.clear()
-        ax = self.figure.add_subplot(111)
-
-        if self.plot_type.currentText() == "Phase vs Time":
-            self.plot_phase(ax, iq_segment, start_idx)
-
-        elif self.plot_type.currentText() == "Spectrogram":
-            self.plot_spectrogram(ax, iq_segment, start_idx)
-
-        self.figure.tight_layout()
-        self.canvas.draw()
 
     def plot_phase(self, ax, iq_segment, start_idx):
         phase = np.angle(iq_segment)
@@ -228,7 +251,10 @@ class RadarViewer(QMainWindow):
         ax.set_ylabel("Phase (degrees)")
         ax.grid(True)
 
-    def plot_spectrogram(self, ax, iq_segment, start_idx):
+    def plot_spectrogram(self, ax, iq_segment, start_idx, figure):
+        # figure.clear()
+        # if hasattr(ax, "_colorbar") and ax._colorbar:
+        #     ax._colorbar.remove()
         # Adapt window size for shorter selections
         nperseg = min(4096, len(iq_segment))
 
@@ -267,7 +293,8 @@ class RadarViewer(QMainWindow):
         ax.set_xlabel("Time (ms)")
         ax.set_ylabel("Frequency (kHz)")
 
-        self.figure.colorbar(
+        
+        ax._colorbar = ax.figure.colorbar(
             mesh,
             ax=ax,
             label="Power (dB)",
