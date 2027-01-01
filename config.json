@@ -1,0 +1,19 @@
+
+
+{
+    "fs": 50000, 
+    "plot_types": {
+        "phase_plot": {
+            "title": "Phase vs Time",
+            "default_values": {
+
+            }
+        },
+        "spectrogram": {
+            "title": "Spectrogram",
+            "default_values": {
+
+            }
+        }
+    }
+}
