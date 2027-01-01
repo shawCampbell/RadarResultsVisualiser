@@ -4,12 +4,12 @@ from scipy.signal import spectrogram
 class SpectrogramResults:
 
     def get_results(self, state):
-        nperseg = min(4096, len(state["iq_segment"]))
+        nperseg = min(state["nperseg"], len(state["iq_segment"]))
 
-        if nperseg < 2:
+        if state["nperseg"] < 2:
             return
 
-        noverlap = int(nperseg * 0.9)
+        noverlap = state["noverlap"]
 
         frequencies, times, power = spectrogram(
             state["iq_segment"],

@@ -7,8 +7,8 @@ class PhaseTimeResults:
         
         phase = np.angle(state["iq_segment"])
         
-        # if self.unwrap_checkbox.isChecked():
-        phase = np.unwrap(phase)
+        if state["unwrap_phase"]:
+            phase = np.unwrap(phase)
 
         time = (
             np.arange(len(phase)) + state["start_idx"]
