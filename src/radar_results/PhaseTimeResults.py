@@ -1,6 +1,5 @@
 import numpy as np
 
-
 class PhaseTimeResults:
 
     def get_results(self, state):

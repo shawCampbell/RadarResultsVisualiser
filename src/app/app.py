@@ -2,7 +2,6 @@
 import json
 import sys
 import numpy as np
-from scipy.signal import spectrogram
 from pathlib import Path
 import json
 import logging
@@ -31,16 +30,8 @@ from PyQt6.QtWidgets import (
     QFileDialog,
     QLabel,
     QComboBox,
-    QCheckBox,
-    QDoubleSpinBox,
+    QPushButton,
 )
-
-from matplotlib.backends.backend_qtagg import (
-    FigureCanvasQTAgg as FigureCanvas,
-    NavigationToolbar2QT as NavigationToolbar,
-)
-from matplotlib.figure import Figure
-
 
 class RadarViewer(QMainWindow):
     def __init__(self):
@@ -77,57 +68,10 @@ class RadarViewer(QMainWindow):
 
         layout.addLayout(file_layout)
 
-        # Plot controls
-        # self.controls = QHBoxLayout()
-
-        # self.add_plot_type_box()
-
-        # self.unwrap_checkbox = QCheckBox("Unwrap phase")
-        # self.unwrap_checkbox.stateChanged.connect(self.update_plot)
-
-        # self.controls.addWidget(self.unwrap_checkbox)
-
-        # self.controls.addStretch()
-
-        # layout.addLayout(self.controls)
-
-        # # Time range controls
-        # time_layout = QHBoxLayout()
-
-        # time_layout.addWidget(QLabel("Start (ms):"))
-
-        # self.start_time = QDoubleSpinBox()
-        # self.start_time.setDecimals(3)
-        # self.start_time.setRange(0, 0)
-        # self.start_time.valueChanged.connect(self.update_plot)
-
-        # time_layout.addWidget(self.start_time)
-
-        # time_layout.addWidget(QLabel("End (ms):"))
-
-        # self.end_time = QDoubleSpinBox()
-        # self.end_time.setDecimals(3)
-        # self.end_time.setRange(0, 0)
-        # self.end_time.valueChanged.connect(self.update_plot)
-
-        # time_layout.addWidget(self.end_time)
-
-        # layout.addLayout(time_layout)
-
-        # self.tabs = QTabWidget()
-
-        # self.phase_tab = PhaseTimePlot()
-        # self.spectrogram_tab = SpectrogramPlot()
-
-        # self.tabs.addTab(self.phase_tab, "Phase")
-        # self.tabs.addTab(self.spectrogram_tab, "Spectrogram")
-
-        # layout.addWidget(self.tabs)
-
-        # self.tabs.currentChanged.connect(self.update_plot)
-
         plot_layout = QHBoxLayout()
 
+        # edit if plot added: Panels
+        
         self.configure_panels = [
             PhaseConfigurePanel(),
             SpectrogramConfigurePanel()
@@ -135,13 +79,14 @@ class RadarViewer(QMainWindow):
 
         self.tabs = QTabWidget()
 
+        # edit if plot added: plots
+
         self.phase_tab = PhaseTimePlot()
         self.spectrogram_tab = SpectrogramPlot()
 
         self.tabs.addTab(self.phase_tab, "Phase")
         self.tabs.addTab(self.spectrogram_tab, "Spectrogram")
 
-        # Configuration panel on the left
         self.panel_container = QWidget()
         self.panel_layout = QVBoxLayout(self.panel_container)
         self.panel_layout.addWidget(self.configure_panels[0])
@@ -157,6 +102,8 @@ class RadarViewer(QMainWindow):
             panel.start_time.valueChanged.connect(self.update_plot)
             panel.end_time.valueChanged.connect(self.update_plot)
 
+        # edit if plot added: configuration 
+
         self.configure_panels[0].unwrap_checkbox.stateChanged.connect(
             self.update_plot
         )
@@ -168,6 +115,23 @@ class RadarViewer(QMainWindow):
         self.configure_panels[1].overlap.valueChanged.connect(
             self.update_plot
         )
+
+        # edit if plot added: operators
+
+        self.configure_panels[0].detect_extrema.clicked.connect(
+            lambda: self.update_plot({
+                "operator": "detect_extrema",
+                "args": {}
+            })
+        )
+
+        self.configure_panels[0].lpf.clicked.connect(
+            lambda: self.update_plot({
+                "operator": "low_pass_filter",
+                "args": {"fs":self.fs,"cutoff": self.configure_panels[0].cutoff_input.value()}
+            })
+        )
+
 
     def add_plot_type_box(self):
         self.controls.addWidget(QLabel("Plot type:"))
@@ -236,7 +200,7 @@ class RadarViewer(QMainWindow):
             self.file_label.setText(f"Error loading file: {e}")
             print(f"Error loading file: {e}")
 
-    def update_plot(self):
+    def update_plot(self, operator=None):
         if self.iq is None:
             return
 
@@ -250,7 +214,7 @@ class RadarViewer(QMainWindow):
 
         self.log_state(state)
 
-        tab.plot(ax, state)
+        tab.plot(ax, state, operator)
 
         tab.ax = ax
         tab.canvas.draw_idle()
@@ -285,6 +249,8 @@ class RadarViewer(QMainWindow):
             "end_idx": end_idx,
         }
 
+        # edit if plot added: add configuration changes to state
+
         if isinstance(panel, PhaseConfigurePanel):
             state["unwrap_phase"] = panel.unwrap_checkbox.isChecked()
 
@@ -294,27 +260,7 @@ class RadarViewer(QMainWindow):
             state["nperseg"] = nperseg
             state["noverlap"] = int(nperseg * panel.overlap.value() / 100)
 
-
         return state
-
-    # def get_state(self):
-    #     start_ms = self.start_time.value()
-    #     end_ms = self.end_time.value()
-
-    #     if end_ms <= start_ms:
-    #         return
-
-    #     # Convert milliseconds to sample indices
-    #     start_idx = int(start_ms / 1000 * self.fs)
-    #     end_idx = int(end_ms / 1000 * self.fs)
-
-    #     iq_segment = self.iq[start_idx:end_idx]
-
-    #     return {"fs": self.fs,
-    #             "fc": self.fc,
-    #             "iq_segment": iq_segment,
-    #             "start_idx": start_idx,
-    #             "end_idx": end_idx}
 
     def log_state(self, state):
         log_state = state.copy()

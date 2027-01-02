@@ -5,7 +5,7 @@ from matplotlib.backends.backend_qt5agg import NavigationToolbar2QT as Navigatio
 
 
 class PlotTab(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, results, parent=None):
         super().__init__(parent)
 
         layout = QVBoxLayout(self)
@@ -13,7 +13,7 @@ class PlotTab(QWidget):
         self.figure = Figure()
         self.canvas = FigureCanvas(self.figure)
         self.toolbar = NavigationToolbar(self.canvas, self)
-        # self.results = results
+        self.results = results
 
         layout.addWidget(self.toolbar)
         layout.addWidget(self.canvas)

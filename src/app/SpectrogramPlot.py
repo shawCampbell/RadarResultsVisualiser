@@ -6,7 +6,7 @@ class SpectrogramPlot(PlotTab):
         super().__init__(parent)
         self.results = SpectrogramResults()
 
-    def plot(self, ax, state):
+    def plot(self, ax, state, operation=None):
         times_ms, power_db, frequencies = self.results.get_results(state)
 
         mesh = ax.pcolormesh(
