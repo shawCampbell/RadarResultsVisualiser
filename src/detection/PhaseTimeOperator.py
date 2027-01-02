@@ -1,6 +1,8 @@
 import numpy as np
 from scipy.signal import find_peaks
 from scipy.signal import butter, sosfiltfilt
+from scipy.ndimage import median_filter
+from scipy.signal import butter, sosfiltfilt
 
 
 class PhaseTimeOperator:
@@ -63,3 +65,24 @@ class PhaseTimeOperator:
             "intervals": [],
             "interval_labels": []
         }
+
+    def band_pass(self, time, iq, fs, low, high, **_):
+        """Filter the IQ data (not the phase), then recompute the phase."""
+        sos = butter(4, [low, high], btype="bandpass", fs=fs, output="sos")
+        filtered = sosfiltfilt(sos, iq)
+        return {"time": time,
+                "phase_degrees": np.degrees(np.unwrap(np.angle(filtered))),
+                "points": [], "point_labels": [],
+                "intervals": [], "interval_labels": []}
+
+
+    def instantaneous_frequency(self, time, iq, fs, low, high, **_):
+        """Frequency from the phase step between neighbouring samples."""
+        sos = butter(4, [low, high], btype="bandpass", fs=fs, output="sos")
+        x = sosfiltfilt(sos, iq)
+        freq = np.angle(x[1:] * np.conj(x[:-1])) * fs / (2 * np.pi)
+        freq = median_filter(freq, size=101)          # about 2 ms at 50 kHz
+        return {"time": time[1:], "phase_degrees": freq,
+                "ylabel": "Frequency (Hz)",
+                "points": [], "point_labels": [],
+                "intervals": [], "interval_labels": []}

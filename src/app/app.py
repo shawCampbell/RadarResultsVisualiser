@@ -8,10 +8,16 @@ import logging
 
 from .PhaseTimePlot import PhaseTimePlot
 from .SpectrogramPlot import SpectrogramPlot
+from .PowerTimePlot import PowerTimePlot
+from .FFTPlot import FFTPlot
+from .SpeedTimePlot import SpeedTimePlot
 
 from .ConfigurePanel import (
     PhaseConfigurePanel,
-    SpectrogramConfigurePanel
+    SpectrogramConfigurePanel,
+    PowerConfigurePanel,
+    FFTConfigurePanel,
+    SpeedConfigurePanel
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +37,10 @@ from PyQt6.QtWidgets import (
     QLabel,
     QComboBox,
     QPushButton,
+    QGroupBox
 )
+
+from PyQt6.QtCore import Qt
 
 class RadarViewer(QMainWindow):
     def __init__(self):
@@ -55,18 +64,77 @@ class RadarViewer(QMainWindow):
         layout = QVBoxLayout(central)
 
         # File controls
-        file_layout = QHBoxLayout()
+        # file_layout = QHBoxLayout()
 
-        self.load_button = QPushButton("Load JSON")
-        self.load_button.clicked.connect(self.load_file)
+        # self.load_button = QPushButton("Load JSON")
+        # self.load_button.clicked.connect(self.load_file)
 
+        # self.file_label = QLabel("No file loaded")
+
+        # file_layout.addWidget(self.load_button)
+        # file_layout.addWidget(self.file_label)
+        # file_layout.addStretch()
+
+        # layout.addLayout(file_layout)
+
+        # plot_layout = QHBoxLayout()
+                # File toolbar
+        # file_group = QGroupBox("Data Source")
+        # file_layout = QHBoxLayout(file_group)
+        # file_layout.setContentsMargins(12, 18, 12, 12)
+        # file_layout.setSpacing(12)
+
+        # self.load_button = QPushButton("Load radar file...")
+        # self.load_button.setMinimumHeight(34)
+        # self.load_button.setMinimumWidth(150)
+        # self.load_button.clicked.connect(self.load_file)
+
+        # self.file_label = QLabel("No file loaded")
+        # self.file_label.setMinimumHeight(34)
+        # self.file_label.setAlignment(
+        #     Qt.AlignmentFlag.AlignVCenter |
+        #     Qt.AlignmentFlag.AlignLeft
+        # )
+        # self.file_label.setStyleSheet("""
+        #     QLabel {
+        #         background-color: palette(base);
+        #         border: 1px solid palette(mid);
+        #         border-radius: 4px;
+        #         padding: 0px 10px;
+        #         color: palette(placeholder-text);
+        #     }
+        # """)
+
+        # file_layout.addWidget(self.load_button)
+        # file_layout.addWidget(self.file_label, stretch=1)
+
+        # layout.addWidget(file_group)
+
+        # Menu bar
+        toolbar = self.addToolBar("Main")
+        toolbar.setMovable(False)
+        toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        toolbar.setStyleSheet("""
+            QToolBar {
+                spacing: 6px;
+                padding: 4px 8px;
+                border-bottom: 1px solid palette(mid);
+            }
+            QToolButton {
+                padding: 5px 12px;
+                border-radius: 4px;
+            }
+            QToolButton:hover {
+                background-color: palette(alternate-base);
+            }
+        """)
+
+        load_action = toolbar.addAction("Open")
+        load_action.triggered.connect(self.load_file)
+
+        toolbar.addSeparator()
         self.file_label = QLabel("No file loaded")
-
-        file_layout.addWidget(self.load_button)
-        file_layout.addWidget(self.file_label)
-        file_layout.addStretch()
-
-        layout.addLayout(file_layout)
+        toolbar.addWidget(self.file_label)
 
         plot_layout = QHBoxLayout()
 
@@ -74,7 +142,10 @@ class RadarViewer(QMainWindow):
         
         self.configure_panels = [
             PhaseConfigurePanel(),
-            SpectrogramConfigurePanel()
+            SpectrogramConfigurePanel(),
+            PowerConfigurePanel(),
+            FFTConfigurePanel(),
+            SpeedConfigurePanel()
         ]
 
         self.tabs = QTabWidget()
@@ -83,9 +154,15 @@ class RadarViewer(QMainWindow):
 
         self.phase_tab = PhaseTimePlot()
         self.spectrogram_tab = SpectrogramPlot()
+        self.power_tab = PowerTimePlot()  
+        self.fft_tab = FFTPlot()
+        self.speed_tab = SpeedTimePlot()
 
         self.tabs.addTab(self.phase_tab, "Phase")
         self.tabs.addTab(self.spectrogram_tab, "Spectrogram")
+        self.tabs.addTab(self.power_tab, "Power")
+        self.tabs.addTab(self.fft_tab, "FFT")
+        self.tabs.addTab(self.speed_tab, "Speed")
 
         self.panel_container = QWidget()
         self.panel_layout = QVBoxLayout(self.panel_container)
@@ -99,38 +176,66 @@ class RadarViewer(QMainWindow):
         self.tabs.currentChanged.connect(self.on_tab_changed)
 
         for panel in self.configure_panels:
-            panel.start_time.valueChanged.connect(self.update_plot)
-            panel.end_time.valueChanged.connect(self.update_plot)
+            panel.start_time.valueChanged.connect(lambda _: self.update_plot())
+            panel.end_time.valueChanged.connect(lambda _: self.update_plot())
 
         # edit if plot added: configuration 
+        phase, spec, power, fft, speed = self.configure_panels
 
-        self.configure_panels[0].unwrap_checkbox.stateChanged.connect(
-            self.update_plot
+        phase.unwrap_checkbox.stateChanged.connect(
+            lambda _: self.update_plot()
         )
 
-        self.configure_panels[1].nperseg.valueChanged.connect(
-            self.update_plot
+        spec.nperseg.valueChanged.connect(
+            lambda _: self.update_plot()
         )
 
-        self.configure_panels[1].overlap.valueChanged.connect(
-            self.update_plot
+        spec.overlap.valueChanged.connect(
+            lambda _: self.update_plot()
+        )
+
+        speed.speed_nperseg.valueChanged.connect(
+            lambda _: self.update_plot()
+        )
+
+        speed.speed_overlap.valueChanged.connect(
+            lambda _: self.update_plot()
+        )
+
+        spec.speed.stateChanged.connect(
+            lambda _: self.update_plot()
         )
 
         # edit if plot added: operators
 
-        self.configure_panels[0].detect_extrema.clicked.connect(
+        phase.detect_extrema.clicked.connect(
             lambda: self.update_plot({
                 "operator": "detect_extrema",
                 "args": {}
             })
         )
 
-        self.configure_panels[0].lpf.clicked.connect(
+        phase.lpf.clicked.connect(
             lambda: self.update_plot({
                 "operator": "low_pass_filter",
                 "args": {"fs":self.fs,"cutoff": self.configure_panels[0].cutoff_input.value()}
             })
         )
+
+        power.detect.clicked.connect(lambda: self.update_plot({
+            "operator": "detect_event",
+            "args": {"threshold_db": power.threshold.value()}}))
+
+        for button, name in [(phase.bpf, "band_pass"), (phase.inst, "instantaneous_frequency")]:
+            button.clicked.connect(lambda _, name=name: self.update_plot({
+                "operator": name,
+                "args": {"low": phase.low.value(), "high": phase.high.value()}}))
+
+        speed.fit.clicked.connect(lambda: self.update_plot({"operator": "fit_curve"}))
+        fft.fft_time.valueChanged.connect(lambda _: self.update_plot())
+        fft.fft_size.currentTextChanged.connect(lambda _: self.update_plot())
+
+        spec.trace.clicked.connect(lambda: self.update_plot({"operator": "peak_trace"}))
 
 
     def add_plot_type_box(self):
@@ -259,6 +364,14 @@ class RadarViewer(QMainWindow):
 
             state["nperseg"] = nperseg
             state["noverlap"] = int(nperseg * panel.overlap.value() / 100)
+            state["show_speed"] = panel.speed.isChecked()
+        elif isinstance(panel, FFTConfigurePanel):
+            state["fft_time_ms"] = panel.fft_time.value()
+            state["fft_size"] = int(panel.fft_size.currentText())
+        elif isinstance(panel, SpeedConfigurePanel):
+            speed_nperseg = min(panel.speed_nperseg.value(), len(iq_segment))
+            state["speed_nperseg"] = speed_nperseg
+            state["speed_noverlap"] = int(speed_nperseg * panel.speed_overlap.value() / 100)
 
         return state
 
