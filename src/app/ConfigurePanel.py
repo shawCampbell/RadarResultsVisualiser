@@ -1,6 +1,7 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel,
-    QDoubleSpinBox, QSpinBox, QCheckBox
+    QDoubleSpinBox, QSpinBox, QCheckBox, QPushButton,
+    QGroupBox,QHBoxLayout
 )
 
 
@@ -25,6 +26,28 @@ class PhaseConfigurePanel(QWidget):
         self.unwrap_checkbox = QCheckBox("Unwrap phase")
         self.unwrap_checkbox.setChecked(True)
         layout.addWidget(self.unwrap_checkbox)
+
+        # Operations
+        filters = QGroupBox("Operations")
+        filters_layout = QVBoxLayout(filters)
+
+        self.detect_extrema = QPushButton("Detect Extrema")
+        filters_layout.addWidget(self.detect_extrema)
+
+        lpf_layout = QHBoxLayout()
+
+        self.lpf = QPushButton("LPF")
+        self.cutoff_input = QDoubleSpinBox()
+        self.cutoff_input.setRange(1, 10000)
+        self.cutoff_input.setValue(100)
+        self.cutoff_input.setSuffix(" Hz")
+
+        lpf_layout.addWidget(self.lpf)
+        lpf_layout.addWidget(self.cutoff_input)
+
+        filters_layout.addLayout(lpf_layout)
+
+        layout.addWidget(filters)
 
         layout.addStretch()
 
@@ -58,5 +81,14 @@ class SpectrogramConfigurePanel(QWidget):
         self.overlap.setRange(0, 99)
         self.overlap.setValue(90)
         layout.addWidget(self.overlap)
+
+        # Match filters
+        filters = QGroupBox("Match filters")
+        filters_layout = QVBoxLayout(filters)
+
+        self.match_filter_button = QPushButton("Run spectrogram match filter")
+        filters_layout.addWidget(self.match_filter_button)
+
+        layout.addWidget(filters)
 
         layout.addStretch()
